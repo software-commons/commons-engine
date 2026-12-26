@@ -1,0 +1,173 @@
+{
+  "contract": "software-commons/1.0",
+  "dataset": "manuscripts",
+  "edition": "1.0.0",
+  "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "requires": [
+    "compose",
+    "rule"
+  ],
+  "schema": {
+    "id": "manuscripts/attributes",
+    "edition": "1.0.0",
+    "fields": {
+      "title": "string",
+      "bound": "boolean"
+    }
+  },
+  "coverage": {
+    "scope": "Synthetic conformance example",
+    "limitations": [
+      "Small fixture"
+    ],
+    "exclusions": {
+      "forecast": "No observations of future events"
+    }
+  },
+  "rules": {
+    "edition": "1.0.0",
+    "operations": {
+      "card": {
+        "kind": "compose",
+        "evidence": [
+          "observation"
+        ],
+        "explanation": "Place the title before any binding note.",
+        "separator": "\n",
+        "inputs": {
+          "note": "boolean",
+          "loose": "boolean"
+        },
+        "parts": {
+          "title": {
+            "when": {
+              "const": true
+            },
+            "text": {
+              "upper": [
+                {
+                  "field": "title"
+                }
+              ]
+            },
+            "requires": [],
+            "excludes": [],
+            "evidence": [
+              "observation"
+            ]
+          },
+          "bound": {
+            "when": {
+              "all": [
+                {
+                  "input": "note"
+                },
+                {
+                  "field": "bound"
+                }
+              ]
+            },
+            "text": {
+              "const": "Bound"
+            },
+            "requires": [
+              "title"
+            ],
+            "excludes": [
+              "loose"
+            ],
+            "evidence": [
+              "observation"
+            ]
+          },
+          "loose": {
+            "when": {
+              "input": "loose"
+            },
+            "text": {
+              "const": "Loose"
+            },
+            "requires": [
+              "title"
+            ],
+            "excludes": [],
+            "evidence": [
+              "observation"
+            ]
+          }
+        }
+      },
+      "title": {
+        "kind": "rule",
+        "evidence": [
+          "observation"
+        ],
+        "explanation": "Normalize the title for a shelf card.",
+        "inputs": {},
+        "expression": {
+          "lower": [
+            {
+              "field": "title"
+            }
+          ]
+        },
+        "output": "string"
+      }
+    }
+  },
+  "evidence": {
+    "observation": {
+      "status": "supported",
+      "revision": "1",
+      "locator": "fixture/synthetic-observation/1"
+    }
+  },
+  "records": [
+    {
+      "id": "m1",
+      "label": "Atlas",
+      "aliases": [],
+      "links": [],
+      "facts": {
+        "title": {
+          "value": "Sketches",
+          "evidence": [
+            "observation"
+          ]
+        },
+        "bound": {
+          "value": true,
+          "evidence": [
+            "observation"
+          ]
+        }
+      },
+      "evidence": [
+        "observation"
+      ]
+    },
+    {
+      "id": "m2",
+      "label": "Folio",
+      "aliases": [],
+      "links": [],
+      "facts": {
+        "title": {
+          "value": "City views",
+          "evidence": [
+            "observation"
+          ]
+        },
+        "bound": {
+          "value": null,
+          "evidence": [
+            "observation"
+          ]
+        }
+      },
+      "evidence": [
+        "observation"
+      ]
+    }
+  ]
+}

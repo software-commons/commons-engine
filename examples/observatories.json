@@ -1,0 +1,278 @@
+{
+  "contract": "software-commons/1.0",
+  "dataset": "observatories",
+  "edition": "1.0.0",
+  "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "requires": [
+    "compare",
+    "dependencies",
+    "filter",
+    "get",
+    "rank",
+    "rule",
+    "search",
+    "traverse"
+  ],
+  "schema": {
+    "id": "observatories/attributes",
+    "edition": "1.0.0",
+    "fields": {
+      "altitude": "integer",
+      "ready": "boolean",
+      "instruments": "strings"
+    }
+  },
+  "coverage": {
+    "scope": "Synthetic conformance example",
+    "limitations": [
+      "Small fixture"
+    ],
+    "exclusions": {
+      "forecast": "No observations of future events"
+    }
+  },
+  "rules": {
+    "edition": "1.0.0",
+    "operations": {
+      "open": {
+        "kind": "get",
+        "evidence": [
+          "observation"
+        ],
+        "explanation": "Resolve an observation by identity or alias."
+      },
+      "find": {
+        "kind": "search",
+        "evidence": [
+          "observation"
+        ],
+        "explanation": "Match labels and identifiers literally."
+      },
+      "contrast": {
+        "kind": "compare",
+        "evidence": [
+          "observation"
+        ],
+        "explanation": "Compare readiness and measured height.",
+        "fields": [
+          "ready",
+          "altitude"
+        ]
+      },
+      "uses": {
+        "kind": "traverse",
+        "evidence": [
+          "observation"
+        ],
+        "explanation": "Open supporting stations.",
+        "relation": "uses"
+      },
+      "order": {
+        "kind": "dependencies",
+        "evidence": [
+          "observation"
+        ],
+        "explanation": "Visit prerequisites before dependents.",
+        "relation": "uses"
+      },
+      "eligible": {
+        "kind": "rule",
+        "evidence": [
+          "observation"
+        ],
+        "explanation": "Requires a ready station at or above the minimum.",
+        "inputs": {
+          "minimum": "integer"
+        },
+        "expression": {
+          "all": [
+            {
+              "field": "ready"
+            },
+            {
+              "lte": [
+                {
+                  "input": "minimum"
+                },
+                {
+                  "field": "altitude"
+                }
+              ]
+            }
+          ]
+        },
+        "output": "boolean"
+      },
+      "above": {
+        "kind": "filter",
+        "evidence": [
+          "observation"
+        ],
+        "explanation": "Compare measured height with the threshold.",
+        "inputs": {
+          "minimum": "integer"
+        },
+        "expression": {
+          "lte": [
+            {
+              "input": "minimum"
+            },
+            {
+              "field": "altitude"
+            }
+          ]
+        }
+      },
+      "prefer": {
+        "kind": "rank",
+        "evidence": [
+          "observation"
+        ],
+        "explanation": "Prefer the requested sensor among ready instruments.",
+        "inputs": {
+          "sensor": "string"
+        },
+        "criteria": [
+          {
+            "when": {
+              "field": "ready"
+            },
+            "required": true,
+            "weight": 1,
+            "evidence": [
+              "observation"
+            ]
+          },
+          {
+            "when": {
+              "contains": [
+                {
+                  "field": "instruments"
+                },
+                {
+                  "input": "sensor"
+                }
+              ]
+            },
+            "required": false,
+            "weight": 5,
+            "evidence": [
+              "observation"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "evidence": {
+    "observation": {
+      "status": "supported",
+      "revision": "1",
+      "locator": "fixture/synthetic-observation/1"
+    }
+  },
+  "records": [
+    {
+      "id": "w",
+      "label": "West",
+      "aliases": [
+        "Peak"
+      ],
+      "links": [
+        {
+          "relation": "uses",
+          "id": "s",
+          "evidence": [
+            "observation"
+          ]
+        }
+      ],
+      "facts": {
+        "altitude": {
+          "value": 300,
+          "evidence": [
+            "observation"
+          ]
+        },
+        "ready": {
+          "value": true,
+          "evidence": [
+            "observation"
+          ]
+        },
+        "instruments": {
+          "value": [
+            "UV",
+            "IR"
+          ],
+          "evidence": [
+            "observation"
+          ]
+        }
+      },
+      "evidence": [
+        "observation"
+      ]
+    },
+    {
+      "id": "s",
+      "label": "South",
+      "aliases": [],
+      "links": [],
+      "facts": {
+        "altitude": {
+          "value": 450,
+          "evidence": [
+            "observation"
+          ]
+        },
+        "ready": {
+          "value": false,
+          "evidence": [
+            "observation"
+          ]
+        },
+        "instruments": {
+          "value": [
+            "IR"
+          ],
+          "evidence": [
+            "observation"
+          ]
+        }
+      },
+      "evidence": [
+        "observation"
+      ]
+    },
+    {
+      "id": "e",
+      "label": "East",
+      "aliases": [],
+      "links": [],
+      "facts": {
+        "altitude": {
+          "value": null,
+          "evidence": [
+            "observation"
+          ]
+        },
+        "ready": {
+          "value": true,
+          "evidence": [
+            "observation"
+          ]
+        },
+        "instruments": {
+          "value": [],
+          "evidence": [
+            "observation"
+          ]
+        }
+      },
+      "evidence": [
+        "observation"
+      ]
+    }
+  ]
+}
