@@ -4,7 +4,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
-from zipfile import ZipFile
+from zipfile import ZipFile, ZipInfo
 
 from commons_engine import (Approval, DataError, Engine, UnsupportedOperation, VERSION,
                             digest, discover, encode, package_bytes, parse)
@@ -168,6 +168,56 @@ class Interpretation(unittest.TestCase):
 
 
 class Distribution(unittest.TestCase):
+    def test_retained_bytes_and_approved_manifest(self):
+        doc = observatories()
+        files = {"archive/raw.txt": b"retained bytes"}
+        doc["attachments"] = {k: digest(v) for k, v in files.items()}
+        pin = approved(doc)
+        with self.assertRaisesRegex(DataError, "checked package"):
+            Engine(doc, approval=pin)
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "sample.zip"
+            path.write_bytes(package_bytes(doc, files))
+            runtime, data = Engine.open_product(path, approval=pin)
+            path.unlink()
+            self.assertEqual(data, files)
+            self.assertEqual(runtime.run("open", id="w")["status"], "qualified")
+            data["archive/raw.txt"] += b"!"
+            with self.assertRaisesRegex(DataError, "modified attachment"):
+                runtime.attachment("archive/raw.txt", data["archive/raw.txt"])
+
+    def test_no_executable_links_or_file_as_directory(self):
+        for names in (["module.Py"], ["Folder", "folder/record.json"], ["knowledge.json/record"]):
+            doc = observatories()
+            doc["attachments"] = {name: digest(b"x") for name in names}
+            with self.subTest(names=names), self.assertRaises(DataError):
+                Engine(doc)
+        doc = observatories()
+        doc["attachments"] = {"source.txt": digest(b"raw")}
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "bad.zip"
+            for mode in (0o120644, 0o100755, 0o040644):
+                with ZipFile(path, "w") as archive:
+                    archive.writestr("knowledge.json", encode(doc))
+                    info = ZipInfo("source.txt")
+                    info.create_system = 3
+                    info.external_attr = mode << 16
+                    archive.writestr(info, b"raw")
+                with self.subTest(mode=mode), self.assertRaisesRegex(DataError, "ZIP member"):
+                    Engine.open_product(path)
+
+    def test_validation_uses_only_cited_keys(self):
+        from commons_engine.definitions import _basis
+
+        class Inventory(dict):
+            def keys(self):
+                raise AssertionError("traversed the complete evidence inventory")
+
+        ledger = Inventory.fromkeys(str(x) for x in range(40000))
+        _basis({"evidence": ["0", "39999"]}, ledger, "test")
+        with self.assertRaisesRegex(DataError, "40000"):
+            _basis({"evidence": ["0", "40000"]}, ledger, "test")
+
     def test_external_authority_and_replay(self):
         doc = observatories()
         raw = approval(doc)

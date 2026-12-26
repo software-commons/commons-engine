@@ -1,6 +1,6 @@
 # Commons Engine
 
-Commons Engine 1.0.0 interprets Software Commons 1.0 knowledge documents locally. It needs Python 3.11 or later and has no third-party runtime dependencies. An index supplies domain vocabulary, evidence and declarative rules. The engine supplies the common operations. The caller controls presentation, trust, files and other effects.
+Commons Engine 1.1.0 interprets Software Commons 1.0 knowledge documents locally. It needs Python 3.11 or later and has no third-party runtime dependencies. An index supplies domain vocabulary, evidence and declarative rules. The engine supplies the common operations. The caller controls presentation, trust, files and other effects.
 
 ## Try an example
 
@@ -17,7 +17,7 @@ The first example describes the available operations. The second includes a stat
 
 ## Install and pin
 
-Build with `python -m pip wheel --no-deps . -w dist` in a clean build environment. With setuptools and wheel preinstalled add `--no-build-isolation --no-index` for an offline build. Set `SOURCE_DATE_EPOCH=1704067200` and use the exact build versions from CI for byte comparison. Install with `python -m pip install --no-index --find-links dist software-commons-engine==1.0.0`. Record the wheel hash, Git commit, interpreter version and dataset hash. This repository does not publish packages automatically.
+Build with `python -m pip wheel --no-deps . -w dist` in a clean build environment. With setuptools and wheel preinstalled add `--no-build-isolation --no-index` for an offline build. Set `SOURCE_DATE_EPOCH=1704067200` and use the exact build versions from CI for byte comparison. Install with `python -m pip install --no-index --find-links dist software-commons-engine==1.1.0`. Record the wheel hash, Git commit, interpreter version and dataset hash. This repository does not publish packages automatically.
 
 ```python
 from commons_engine import Engine
@@ -30,6 +30,10 @@ print(answer["unknown"], answer["identity"])
 ```
 
 ## Public interface
+
+Version 1.1 validates evidence by direct membership, retaining the 1.0 contract and its historical reader. An approved document that declares attachments must be opened from the complete package. Version 1.1 rejects executable ZIP modes, links, reserved paths, file and directory collisions, and executable filename extensions. Treat all data as inert even after verification.
+
+Use `engine, files = Engine.open_product(path)` when a domain adapter needs the exact verified bytes. It takes the same pins as `Engine.open` and returns a mapping of relative names to bytes after the entire package has passed validation. This retains all attachments in memory. Prefer `open` for common operations alone.
 
 - `Engine(document)` validates and detaches an in-memory JSON model. `Engine.open(path)` takes a directory containing `knowledge.json`, a JSON file or a ZIP and verifies declared attachment bytes. Supply `sha256=` for an exact canonical document pin, `approval=` for a separately authorized decision and `references=(other,)` for pinned external indexes. Use `attachment(name, bytes)` to check each attachment consumed later.
 - `describe()` reports domain schema, capabilities, input types, result profiles, coverage and immutable identities. `run(name, **inputs)` returns a value, explanations, status, evidence trace, unresolved fields and the digests for the operation and its inputs. Missing and extra inputs are rejected. Raw retrieval preserves original observations. A missing comparison or unresolved condition is never a negative result. Use `DataError` for validation failures and `UnsupportedOperation` for capability negotiation.

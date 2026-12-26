@@ -43,7 +43,9 @@ def _check_types(items, at):
 
 def _basis(row, inventory, at):
     keys = names(row["evidence"], f"{at}.evidence")
-    missing = set(keys) - inventory.keys()
+    # Only visit the cited entries. Subtracting a dict_keys view traverses the
+    # full ledger once per field, even when the field cites just one record.
+    missing = {key for key in keys if key not in inventory}
     require(not missing, f"{at}: unknown evidence {sorted(missing)}")
 
 

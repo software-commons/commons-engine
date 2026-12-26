@@ -8,7 +8,7 @@ from .algorithms import (UnsupportedOperation, dependency_order, require,
                          resolve, search, tied_leaders)
 from .definitions import PROFILES, dependency_graph, validate
 from .expressions import evaluate, fields, type_of
-from .package import CONTRACT, VERSION, Approval, digest, encode, parse, read_package
+from .package import CONTRACT, VERSION, Approval, _read, digest, encode, parse, read_package
 
 _UNRESOLVED = {"conflicting", "unknown", "refuted", "withdrawn", "insufficient", "inapplicable"}
 
@@ -17,7 +17,13 @@ class Engine:
     """One independently versioned dataset, with optional approved offline references."""
 
     def __init__(self, document, *, sha256=None, approval=None, references=()):
-        self._doc = doc = parse(encode(document))
+        doc = parse(encode(document))
+        require(approval is None or not isinstance(doc, dict) or not doc.get("attachments"),
+                "an approved document with attachments must be opened as a checked package")
+        self._bind(doc, sha256=sha256, approval=approval, references=references)
+
+    def _bind(self, doc, *, sha256=None, approval=None, references=()):
+        self._doc = doc
         self._records = validate(doc)
         self._operations = doc["rules"]["operations"]
         self._digest = digest(encode(doc))
@@ -45,9 +51,22 @@ class Engine:
                     self._resolve_external(pin, link["id"])
 
     @classmethod
+    def _checked(cls, doc, **options):
+        engine = cls.__new__(cls)
+        engine._bind(doc, **options)
+        return engine
+
+    @classmethod
     def open(cls, path, **options):
         """Load a single JSON document, local directory or bounded ZIP package."""
-        return cls(read_package(path), **options)
+        return cls._checked(read_package(path), **options)
+
+    @classmethod
+    def open_product(cls, path, **options):
+        """Return the interpreter and verified attachment bytes from the same read."""
+        attachments = {}
+        doc = _read(path, attachments)
+        return cls._checked(doc, **options), attachments
 
     @property
     def identity(self):
@@ -284,7 +303,7 @@ def discover(paths, *, dataset, approvals, edition=None):
         approval = approvals.get(pin)
         if approval is None:
             continue
-        engine = Engine(doc, sha256=pin, approval=approval)
+        engine = Engine._checked(doc, sha256=pin, approval=approval)
         version = engine.identity["edition"]
         require(version not in found or found[version].identity == engine.identity,
                 f"ambiguous edition {version}")
