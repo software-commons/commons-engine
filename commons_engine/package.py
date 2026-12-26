@@ -12,7 +12,7 @@ from zipfile import BadZipFile, ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 from .algorithms import DataError, require, unique_fields
 from .expressions import fields
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 CONTRACT = "software-commons/1.0"
 LIMIT = 128 * 1024 * 1024
 MAX_ARCHIVE = 1024 * 1024 * 1024
@@ -100,10 +100,13 @@ def _local_file(root, relative):
 
 
 def _bounded(path, limit):
-    require(path.stat().st_size <= limit, f"{path.name}: size limit exceeded")
+    size = path.stat().st_size
+    require(0 <= size <= limit, f"{path.name}: size limit exceeded")
     with path.open("rb") as stream:
-        raw = stream.read(limit + 1)
-    require(len(raw) <= limit, f"{path.name}: size limit exceeded")
+        # Avoid a maximum-size allocation per small file on Windows. Read
+        # one extra byte to detect growth without following an expanding input.
+        raw = stream.read(size + 1)
+    require(len(raw) == size, f"{path.name}: size changed while reading")
     return raw
 
 

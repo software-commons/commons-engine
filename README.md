@@ -1,6 +1,6 @@
 # Commons Engine
 
-Commons Engine 1.1.0 interprets Software Commons 1.0 knowledge documents locally. It needs Python 3.11 or later and has no third-party runtime dependencies. An index supplies domain vocabulary, evidence and declarative rules. The engine supplies the common operations. The caller controls presentation, trust, files and other effects.
+Commons Engine 1.1.1 interprets Software Commons 1.0 knowledge documents locally. It needs Python 3.11 or later and has no third-party runtime dependencies. An index supplies domain vocabulary, evidence and declarative rules. The engine supplies the common operations. The caller controls presentation, trust, files and other effects.
 
 ## Try an example
 
@@ -17,7 +17,7 @@ The first example describes the available operations. The second includes a stat
 
 ## Install and pin
 
-Build with `python -m pip wheel --no-deps . -w dist` in a clean build environment. With setuptools and wheel preinstalled add `--no-build-isolation --no-index` for an offline build. Set `SOURCE_DATE_EPOCH=1704067200` and use the exact build versions from CI for byte comparison. Install with `python -m pip install --no-index --find-links dist software-commons-engine==1.1.0`. Record the wheel hash, Git commit, interpreter version and dataset hash. This repository does not publish packages automatically.
+Build with `python -m pip wheel --no-deps . -w dist` in a clean build environment. With setuptools and wheel preinstalled add `--no-build-isolation --no-index` for an offline build. Set `SOURCE_DATE_EPOCH=1704067200` and use the exact build versions from CI for byte comparison. Install with `python -m pip install --no-index --find-links dist software-commons-engine==1.1.1`. Record the wheel hash, Git commit, interpreter version and dataset hash. This repository does not publish packages automatically.
 
 ```python
 from commons_engine import Engine
