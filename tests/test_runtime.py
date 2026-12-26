@@ -168,6 +168,24 @@ class Interpretation(unittest.TestCase):
 
 
 class Distribution(unittest.TestCase):
+    def test_directory_read_is_sized_to_the_input(self):
+        from unittest.mock import MagicMock
+        from commons_engine.package import MAX_ARCHIVE, _bounded
+
+        path = MagicMock()
+        path.stat.return_value.st_size = 3
+        stream = path.open.return_value.__enter__.return_value
+        stream.read.return_value = b"abc"
+        self.assertEqual(_bounded(path, MAX_ARCHIVE), b"abc")
+        stream.read.assert_called_once_with(4)
+        for payload in (b"ab", b"abcd"):
+            stream.read.return_value = payload
+            with self.subTest(payload=payload), self.assertRaisesRegex(DataError, "size changed"):
+                _bounded(path, MAX_ARCHIVE)
+        path.stat.return_value.st_size = MAX_ARCHIVE + 1
+        with self.assertRaisesRegex(DataError, "size limit"):
+            _bounded(path, MAX_ARCHIVE)
+
     def test_retained_bytes_and_approved_manifest(self):
         doc = observatories()
         files = {"archive/raw.txt": b"retained bytes"}
