@@ -1,7 +1,7 @@
 Software Commons
 Commons Engine
 
-The generic algorithms in commons_engine/algorithms.py adapt work from
+The generic algorithms in commons_engine/algorithms.py and adaptive.py adapt work from
 Software Commons License Index, revision 3c6b6f3dabee56d0333a47b8e7c81a08fcd6d2cd,
 under Apache License 2.0. They separate domain policy from common operations.
 Original project https://github.com/software-commons/license-index
