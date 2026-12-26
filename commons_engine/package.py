@@ -6,12 +6,13 @@ from io import BytesIO
 import json
 from pathlib import Path, PurePosixPath
 import re
+import stat
 from zipfile import BadZipFile, ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
 from .algorithms import DataError, require, unique_fields
 from .expressions import fields
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 CONTRACT = "software-commons/1.0"
 LIMIT = 128 * 1024 * 1024
 MAX_ARCHIVE = 1024 * 1024 * 1024
@@ -56,6 +57,10 @@ def member(name):
         part in {".", ".."} or part.endswith(".") or re.fullmatch(
             r"(?i:con|aux|prn|nul|com[0-9]|lpt[0-9])(?:\..*)?", part)
         for part in name.split("/")), f"unsafe package member: {name!r}")
+    require(PurePosixPath(name).suffix.casefold() not in {
+        ".bat", ".cmd", ".com", ".dll", ".exe", ".js", ".lnk", ".msi", ".ps1",
+        ".py", ".pyc", ".pyd", ".pyw", ".sh", ".so", ".vbs",
+    }, f"executable package member: {name}")
     return name
 
 
@@ -68,16 +73,21 @@ def _members(doc):
         token = member(name).casefold()
         require(token not in seen and is_digest(expected), f"invalid or duplicate attachment: {name}")
         seen.add(token)
+    for token in seen:
+        require(not any(str(folder) in seen for folder in PurePosixPath(token).parents),
+                f"attachment path collides with a file: {token}")
     return files
 
 
-def _verify(doc, read):
+def _verify(doc, read, retain=None):
     total = 0
     for path, expected in _members(doc).items():
         data = read(path)
         total += len(data)
         require(total <= MAX_ARCHIVE, "attachments exceed package size limit")
         require(digest(data) == expected, f"attachment digest mismatch: {path}")
+        if retain is not None:
+            retain[path] = data
 
 
 def _local_file(root, relative):
@@ -98,13 +108,18 @@ def _bounded(path, limit):
 
 
 def read_package(path):
+    """Check every attachment and return just the document."""
+    return _read(path)
+
+
+def _read(path, retain=None):
     path = Path(path)
     try:
         if path.suffix.lower() != ".zip" or path.is_dir():
             file = path / "knowledge.json" if path.is_dir() else path
             root = file.parent.resolve()
             doc = parse(_bounded(_local_file(root, file.name), LIMIT))
-            _verify(doc, lambda name: _bounded(_local_file(root, name), MAX_ARCHIVE))
+            _verify(doc, lambda name: _bounded(_local_file(root, name), MAX_ARCHIVE), retain)
         else:
             require(path.stat().st_size <= MAX_ARCHIVE + LIMIT, "package size limit exceeded")
             with ZipFile(path) as archive:
@@ -113,6 +128,11 @@ def read_package(path):
                         "oversize package")
                 require(all(i.compress_type in {ZIP_STORED, ZIP_DEFLATED}
                             and not (i.flag_bits & 1) for i in rows), "unsupported ZIP member")
+                require(all(i.orig_filename == i.filename and not i.is_dir() and
+                            (i.create_system != 3 or
+                             (stat.S_IFMT(i.external_attr >> 16) in (0, stat.S_IFREG)
+                              and not (i.external_attr >> 16) & 0o111))
+                            for i in rows), "nonregular or executable ZIP member")
                 require(len(archive.namelist()) == len(set(archive.namelist())),
                         "duplicate ZIP member")
                 require("knowledge.json" in archive.namelist()
@@ -121,7 +141,7 @@ def read_package(path):
                 doc = parse(archive.read("knowledge.json"))
                 require(set(archive.namelist()) == {"knowledge.json", *_members(doc)},
                         "missing or undeclared ZIP members")
-                _verify(doc, archive.read)
+                _verify(doc, archive.read, retain)
         return doc
     except (OSError, BadZipFile, EOFError, RuntimeError, KeyError) as exc:
         raise DataError(f"cannot read package {path}: {exc}") from exc
