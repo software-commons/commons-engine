@@ -12,7 +12,7 @@ from zipfile import BadZipFile, ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 from .algorithms import DataError, require, unique_fields
 from .expressions import fields
 
-VERSION = "1.1.1"
+VERSION = "1.2.0"
 CONTRACT = "software-commons/1.0"
 LIMIT = 128 * 1024 * 1024
 MAX_ARCHIVE = 1024 * 1024 * 1024

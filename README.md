@@ -1,6 +1,6 @@
 # Commons Engine
 
-Commons Engine 1.1.1 interprets Software Commons 1.0 knowledge documents locally. It needs Python 3.11 or later and has no third-party runtime dependencies. An index supplies domain vocabulary, evidence and declarative rules. The engine supplies the common operations. The caller controls presentation, trust, files and other effects.
+Commons Engine 1.2.0 interprets Software Commons 1.0 knowledge documents locally. It needs Python 3.11 or later and has no third-party runtime dependencies. An index supplies domain vocabulary, evidence and declarative rules. The engine supplies the common operations. The caller controls presentation, trust, files and other effects.
 
 ## Try an example
 
@@ -17,7 +17,7 @@ The first example describes the available operations. The second includes a stat
 
 ## Install and pin
 
-Build with `python -m pip wheel --no-deps . -w dist` in a clean build environment. With setuptools and wheel preinstalled add `--no-build-isolation --no-index` for an offline build. Set `SOURCE_DATE_EPOCH=1704067200` and use the exact build versions from CI for byte comparison. Install with `python -m pip install --no-index --find-links dist software-commons-engine==1.1.1`. Record the wheel hash, Git commit, interpreter version and dataset hash. This repository does not publish packages automatically.
+Build with `python -m pip wheel --no-deps . -w dist` in a clean build environment. With setuptools and wheel preinstalled add `--no-build-isolation --no-index` for an offline build. Set `SOURCE_DATE_EPOCH=1704067200` and use the exact build versions from CI for byte comparison. Install with `python -m pip install --no-index --find-links dist software-commons-engine==1.2.0`. Record the wheel hash, Git commit, interpreter version and dataset hash. This repository does not publish packages automatically.
 
 ```python
 from commons_engine import Engine
@@ -40,6 +40,27 @@ Use `engine, files = Engine.open_product(path)` when a domain adapter needs the 
 - `encode`, `digest`, `parse`, `read_package` and `package_bytes` implement canonical UTF-8 JSON, SHA-256 and reproducible offline packaging. JSON documents are limited to 128 MiB. Attachment data is limited to 1 GiB. No package code is loaded. See [the contract](https://github.com/software-commons/.github/blob/main/docs/standards/INTERPRETATION_1.md) and the [data examples](examples/).
 - `Approval(raw_receipt, expected_sha256=trusted_pin)` verifies a locally trusted release decision. The host obtains the digest from its independently authorized, current release list and removes withdrawn entries. A file that accompanies an index cannot establish trust on its own. No approval means unqualified output. A replay with explicit `replay_at="2026-01-01T00:00:00Z"` produces historical results only. Retain the original interpreter, receipt, dependencies and request. Current evaluation checks the clock on every call.
 - `discover(paths, dataset=name, edition=version, approvals={document_sha256: approval})` returns matching approved engines by edition. Omitting the edition lists eligible choices. No implicit update, directory scanning, networking or fallback occurs. Conflicting bytes for one edition fail closed.
+
+## Adaptive operations for adapters
+
+Version 1.2 adds two pure Python operations in [commons_engine.adaptive](commons_engine/adaptive.py). The document contract and supported operation identifiers stay at 1.0. Neither operation accepts executable instructions from data.
+
+```python
+from commons_engine.adaptive import Question, choose_question, matching_groups
+
+options = frozenset({"yes", "no"})
+graph = {"bound": Question(options),
+         "gilt": Question(options, required={"bound": {"yes"}})}
+choice = choose_question(graph, {}, {"gilt": 4}.get, unlock_weight=0.5,
+                         difficulty_weight=0.2, proximity=0.95)
+assert choice == ("bound", 2)
+gap, groups = matching_groups({"gilt": {"a"}, "map": {"b", "c"}})
+assert gap == ["gilt", "map"] and groups == [(["gilt"], 1), (["map"], 2)]
+```
+
+Use a finite set of strings for each question. Every required parent and one parent from a nonempty alternatives map must match. Inactive answers remain fixed when exploring future branches. An unanswered prerequisite earns credit only if a complete path to a useful question can satisfy all restrictions together. The engine takes the greater of the direct score and the strongest reachable score scaled by `unlock_weight / (1 + difficulty_weight * (complexity - 1))`. A score of zero or `None` has no direct signal. No signal anywhere returns `None`. For scores within the chosen fraction of the best, prefer lower complexity, then larger optional split, larger score and finally the first identifier in lexical order. The host supplies the scoring callbacks. Exceeding the activation search limit (65,536 steps by default) raises `DataError` without selecting a partial result.
+
+`matching_groups` takes filter identifiers mapped to matching record IDs. It reports one inclusion-minimal conflicting combination of individually satisfiable filters and each maximal supported subset with an exact count. Include an empty set for a filter with no observed matches. A full match returns two empty lists. The algorithm considers observed combinations only. Neither operation establishes domain truth or qualification.
 
 ## Extensions and maintenance
 
