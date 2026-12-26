@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "software-commons-engine"
+version = "1.0.0"
+description = "Offline interpreter for Software Commons knowledge packages"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {file = "LICENSE"}
+dependencies = []
+
+[project.scripts]
+commons-engine = "commons_engine.__main__:main"
+
+[tool.setuptools]
+packages = ["commons_engine"]
