@@ -1,6 +1,6 @@
 # Commons Engine
 
-Commons Engine 1.2.0 interprets Software Commons 1.0 knowledge documents locally. It needs Python 3.11 or later and has no third-party runtime dependencies. An index supplies domain vocabulary, evidence and declarative rules. The engine supplies the common operations. The caller controls presentation, trust, files and other effects.
+Commons Engine 1.2.0 interprets Software Commons 1.0 knowledge documents locally. It needs Python 3.11 or later and has no third-party runtime dependencies. See the [Software Commons knowledge architecture](https://github.com/software-commons/.github/blob/main/docs/KNOWLEDGE_ARCHITECTURE.md) for project scope.
 
 ## Try an example
 
