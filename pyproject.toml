@@ -1,18 +1,24 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "software-commons-engine"
-version = "1.2.1.dev1"
+version = "1.2.1.dev2"
 description = "Offline interpreter for Software Commons knowledge packages"
 readme = "README.md"
 requires-python = ">=3.11"
-license = {file = "LICENSE"}
+license = "Apache-2.0 AND CC-BY-4.0"
+license-files = ["ATTRIBUTION.md", "DATA-LICENSE", "LICENSE", "NOTICE"]
 dependencies = []
 
 [project.scripts]
 commons-engine = "commons_engine.__main__:main"
 
 [tool.setuptools]
-packages = ["commons_engine"]
+packages = ["commons_engine", "commons_engine.examples"]
+package-dir = {"commons_engine.examples" = "examples"}
+include-package-data = false
+
+[tool.setuptools.package-data]
+"commons_engine.examples" = ["manuscripts.json", "observatories.json"]

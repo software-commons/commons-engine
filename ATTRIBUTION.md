@@ -5,11 +5,13 @@ for original work that contributors own and are authorized to license.
 
 [Apache-2.0](LICENSE) covers the original interpreter code and tests.
 Keep the [NOTICE](NOTICE) with the software, including the attribution for
-algorithms adapted from License Index. Original example data in
-[`examples/`](examples/) and documentation in this source tree use
-[CC BY 4.0](DATA-LICENSE).
+algorithms adapted from License Index. The original example data in
+`examples/` and the original documentation use [CC BY 4.0](DATA-LICENSE).
+This includes the copies in the installed `commons_engine/examples/`
+directory and the README in the package description.
 
-The software package retains its Apache license and notices. A document,
+The combined license expression describes those separate components.
+The interpreter retains its Apache license and notices. A document,
 index, attachment or consumer input supplied to the interpreter keeps its
 own terms. Running the interpreter grants no rights in those inputs.
 

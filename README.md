@@ -1,8 +1,8 @@
 # Commons Engine
 
-Commons Engine 1.2.1-dev.1 interprets Software Commons 1.0 knowledge documents locally. It needs Python 3.11 or later and has no third-party runtime dependencies. See the [Software Commons knowledge architecture](https://github.com/software-commons/.github/blob/main/docs/KNOWLEDGE_ARCHITECTURE.md) for project scope.
+Commons Engine 1.2.1-dev.2 interprets Software Commons 1.0 knowledge documents locally. It needs Python 3.11 or later and has no third-party runtime dependencies. See the [Software Commons knowledge architecture](https://github.com/software-commons/.github/blob/main/docs/KNOWLEDGE_ARCHITECTURE.md) for project scope.
 
-This development build uses the receipt and result identity `1.2.1-dev.1`. Python packaging spells this prerelease `1.2.1.dev1`. Keep the original wheel and approval for earlier interpretations. This reader rejects receipts naming another version, including 1.2.0.
+This development build uses the receipt and result identity `1.2.1-dev.2`. Python packaging spells this prerelease `1.2.1.dev2`. Keep the original wheel and approval for earlier interpretations. This reader rejects receipts naming another version, including 1.2.0 and 1.2.1-dev.1.
 
 ## Try an example
 
@@ -21,7 +21,30 @@ Omitting the operation requests discovery. Passing an empty name returns an unsu
 
 ## Install and pin
 
-Build with `python -m pip wheel --no-deps . -w dist` in a clean build environment. With setuptools and wheel preinstalled add `--no-build-isolation --no-index` for an offline build. Set `SOURCE_DATE_EPOCH=1704067200` and use the exact build versions from CI for byte comparison. Install with `python -m pip install --no-index --find-links dist software-commons-engine==1.2.1.dev1`. Record the wheel hash, Git commit, interpreter version and dataset hash. This repository does not publish packages automatically.
+Build with `python -m pip wheel --no-deps . -w dist` in a clean build environment. With setuptools 80.9.0 and wheel 0.45.1 preinstalled add `--no-build-isolation --no-index` for an offline build. Set `SOURCE_DATE_EPOCH=1704067200` and use the exact build versions from CI for byte comparison. Install with `python -m pip install --no-index --find-links dist software-commons-engine==1.2.1.dev2`. Record the wheel hash, Git commit, interpreter version and dataset hash. This repository does not publish packages automatically.
+
+## Run the installed examples offline
+
+After installation, run the following from outside the checkout. The wheel includes both synthetic documents, so this needs no network or separate download.
+
+```python
+from importlib.resources import as_file, files
+from commons_engine import Engine
+
+examples = files("commons_engine").joinpath("examples")
+with as_file(examples.joinpath("observatories.json")) as path:
+    index = Engine.open(path)
+assert index.run("eligible", id="w", minimum=300)["value"] is True
+answer = index.run("eligible", id="e", minimum=300)
+assert answer["status"] == "unresolved" and answer["value"] is None
+with as_file(examples.joinpath("manuscripts.json")) as path:
+    card = Engine.open(path).run("card", id="m1", note=True, loose=False)
+print(card["value"]["text"])
+```
+
+The card prints `SKETCHES` and `Bound` on separate lines. These examples have no release approval. Run `python -m pip show -f software-commons-engine` to locate the installed `ATTRIBUTION.md`, `LICENSE`, `NOTICE` and `DATA-LICENSE`. Apache-2.0 covers the interpreter and tests. CC BY 4.0 covers the original examples and documentation, including this description. Credit [Software Commons Commons Engine contributors](https://github.com/software-commons/commons-engine) and retain the License Index credit in `NOTICE`.
+
+From the checkout root you can also open the same document by relative path.
 
 ```python
 from commons_engine import Engine

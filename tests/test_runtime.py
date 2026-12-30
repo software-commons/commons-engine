@@ -291,9 +291,10 @@ class Distribution(unittest.TestCase):
         self.assertEqual(stamp, instant)
         self.assertEqual(first["status"], "historical")
         self.assertEqual(first, replay(stamp))
-        earlier = approval(doc, engine="1.2.0")
-        with self.assertRaisesRegex(DataError, "incompatible"):
-            Approval(earlier, expected_sha256=digest(earlier), replay_at=instant)
+        for version in ("1.2.0", "1.2.1-dev.1"):
+            earlier = approval(doc, engine=version)
+            with self.subTest(version=version), self.assertRaisesRegex(DataError, "incompatible"):
+                Approval(earlier, expected_sha256=digest(earlier), replay_at=instant)
 
     def test_package_integrity_and_discovery(self):
         doc = observatories()
