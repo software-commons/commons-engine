@@ -13,7 +13,7 @@ python -m commons_engine examples/manuscripts.json card --input '{"id":"m1","not
 python -m unittest discover -v
 ```
 
-The first example describes the available operations. The second includes a station at the exact elevation threshold. The third composes a shelf card. Both fixtures are synthetic. All three commands work offline. Use `--input -` to read one UTF-8 JSON object from stdin. Standard output contains a JSON result. Invalid inputs exit 1, usage errors exit 2 and unsupported operations exit 3.
+The first example describes the available operations. The second includes a station at the exact elevation threshold. The third composes a shelf card. Both fixtures are synthetic. All three commands work offline. Use `--input -` to read one UTF-8 JSON object from stdin. The CLI accepts up to one MiB of input including whitespace and rejects oversized requests before interpretation. Standard output contains a JSON result. Invalid inputs exit 1, usage errors exit 2 and unsupported operations exit 3.
 
 ## Install and pin
 

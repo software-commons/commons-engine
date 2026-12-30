@@ -285,6 +285,25 @@ class Distribution(unittest.TestCase):
             with self.assertRaisesRegex(DataError, "unsafe"):
                 Engine(doc)
 
+    def test_cli_reads_one_complete_input_and_requires_replay_receipt(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "knowledge.json"
+            path.write_bytes(encode(manuscripts()))
+            args = [sys.executable, "-B", "-m", "commons_engine", str(path)]
+            operation = args + ["title", "--input", "-"]
+            boundary = b'{"id":"m1"}'.ljust(1024 * 1024)
+            result = subprocess.run(operation, input=boundary, capture_output=True, check=True)
+            self.assertEqual(json.loads(result.stdout)["value"], "sketches")
+            for suffix in (b" ", b" {}"):
+                with self.subTest(suffix=suffix):
+                    result = subprocess.run(operation, input=boundary + suffix, capture_output=True)
+                    self.assertEqual(result.returncode, 1)
+                    self.assertEqual(result.stdout, b"")
+                    self.assertIn("limit", json.loads(result.stderr)["error"])
+            result = subprocess.run(args + ["--replay-at", ""], capture_output=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(result.stdout, b"")
+
     def test_json_and_cli(self):
         for raw in (b'{"a":1,"a":2}', b'{"x":NaN}', b'{"a":"\\ud800"}', b'[1.4]', b'\xff'):
             with self.assertRaises(DataError):
@@ -301,6 +320,14 @@ class Distribution(unittest.TestCase):
 
 
 class GeneralAlgorithms(unittest.TestCase):
+    def test_failed_scope_preserves_missing_fields_in_either_order(self):
+        constraints = {"tier": 3, "region": "a", "day": 1}
+        values = {"tier": 2, "region": None}
+        self.assertEqual(scope_test(constraints, values), (False, ("day", "region")))
+        self.assertEqual(scope_test(dict(reversed(constraints.items())), values), (False, ("day", "region")))
+        self.assertEqual(scope_test(constraints, {**values, "tier": 3}), (None, ("day", "region")))
+        self.assertEqual(scope_test(constraints, constraints), (True, ()))
+
     def test_graph_and_criteria(self):
         graph = {"a": ["b"], "b": ["c"], "c": [], "d": []}
         self.assertEqual(dependency_order(graph), ["c", "b", "a", "d"])

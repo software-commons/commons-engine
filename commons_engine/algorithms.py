@@ -109,11 +109,14 @@ def matches_all(conditions, decisions):
 def scope_test(constraints, values):
     """Keep missing context separate from a contradicted condition."""
     missing = []
+    contradicted = False
     for key, expected in constraints.items():
         if key not in values or values[key] is None:
             missing.append(key)
         elif values[key] != expected:
-            return False, ()
+            contradicted = True
+    if contradicted:
+        return False, tuple(sorted(missing))
     return (None, tuple(sorted(missing))) if missing else (True, ())
 
 
