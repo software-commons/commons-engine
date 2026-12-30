@@ -33,9 +33,9 @@ def main(argv=None):
         request = parse(raw)
         if not isinstance(request, dict):
             raise DataError("expected an input object")
-        if not args.operation and request:
+        if args.operation is None and request:
             raise DataError("inputs require a named operation")
-        answer = engine.run(args.operation, **request) if args.operation else engine.describe()
+        answer = engine.describe() if args.operation is None else engine.run(args.operation, **request)
         sys.stdout.buffer.write(encode(answer))
         return 0
     except (DataError, OSError) as exc:

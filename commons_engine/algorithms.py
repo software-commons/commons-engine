@@ -48,11 +48,12 @@ def resolve(rows: Iterable[T], query: str, *, identity: Callable[[T], str],
     return matches[0]
 
 
-def dependency_order(graph: Mapping[str, Iterable[str]]) -> list[str]:
-    """Resolve a dependency DAG in stable order without recursive calls."""
+def dependency_order(graph: Mapping[str, Iterable[str]], *, start: str | None = None) -> list[str]:
+    """Visit a sorted DAG in postorder, optionally just the subtree at start."""
     adj = {key: sorted(set(edges)) for key, edges in graph.items()}
     result, pending, done = [], set(), set()
-    for root in sorted(adj):
+    for root in sorted(adj) if start is None else (start,):
+        require(root in adj, f"unknown dependency root {root}")
         if root in done:
             continue
         pending.add(root)
@@ -113,7 +114,7 @@ def scope_test(constraints, values):
     for key, expected in constraints.items():
         if key not in values or values[key] is None:
             missing.append(key)
-        elif values[key] != expected:
+        elif type(values[key]) is not type(expected) or values[key] != expected:
             contradicted = True
     if contradicted:
         return False, tuple(sorted(missing))
