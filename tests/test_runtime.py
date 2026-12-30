@@ -46,6 +46,28 @@ class Interpretation(unittest.TestCase):
         with self.assertRaisesRegex(DataError, "ambiguous"):
             resolve(["a", "b"], "C", identity=str, aliases=lambda _: ["c"])
 
+    def test_dependencies_start_at_the_requested_record(self):
+        # Lexically first node "a" is reachable only under the second child.
+        graph = {"r": ["c", "b"], "b": [], "c": ["a", "b"], "a": [], "other": []}
+        values = {"ready": True, "altitude": 1, "instruments": []}
+        for keys in (list(graph), sorted(graph)):
+            self.doc["records"] = [
+                row(k, k, values, links=[{"relation": "uses", "id": dep, **ref()} for dep in graph[k]])
+                for k in keys]
+            engine = Engine(self.doc)
+            self.assertEqual(engine.run("order", id="r")["value"], ["b", "a", "c"])
+            self.assertEqual(engine.run("order", id="c")["value"], ["a", "b"])
+            self.assertEqual(engine.run("order", id="other")["value"], [])
+
+    def test_comparison_field_order_survives_json_transport(self):
+        info = parse(encode(self.engine.describe()))
+        names = info["operations"]["contrast"]["fields"]
+        self.assertEqual(names, ["ready", "altitude"])
+        result = self.engine.run("contrast", left="w", right="s")
+        self.assertEqual(names, list(result["value"]))
+        names.reverse()
+        self.assertEqual(self.engine.describe()["operations"]["contrast"]["fields"], ["ready", "altitude"])
+
     def test_positive_negative_boundary_unknown(self):
         def test(key, minimum):
             return self.engine.run("eligible", id=key, minimum=minimum)
@@ -255,6 +277,24 @@ class Distribution(unittest.TestCase):
         with self.assertRaisesRegex(DataError, "does not cover"):
             Engine(doc, approval=past)
 
+    def test_replay_time_round_trip_and_version_isolation(self):
+        doc = observatories()
+        instant = "2020-01-01T00:00:00Z"
+        raw = approval(doc, until="2020-01-02T00:00:00Z")
+
+        def replay(stamp):
+            historical = Approval(raw, expected_sha256=digest(raw), replay_at=stamp)
+            return Engine(doc, approval=historical).run("open", id="w")
+
+        first = replay(instant)
+        stamp = first["identity"]["approval"]["replay_at"]
+        self.assertEqual(stamp, instant)
+        self.assertEqual(first["status"], "historical")
+        self.assertEqual(first, replay(stamp))
+        earlier = approval(doc, engine="1.2.0")
+        with self.assertRaisesRegex(DataError, "incompatible"):
+            Approval(earlier, expected_sha256=digest(earlier), replay_at=instant)
+
     def test_package_integrity_and_discovery(self):
         doc = observatories()
         attachments = {"data/observation": b"raw observation"}
@@ -285,6 +325,47 @@ class Distribution(unittest.TestCase):
             with self.assertRaisesRegex(DataError, "unsafe"):
                 Engine(doc)
 
+    def test_cli_reads_one_complete_input_and_requires_replay_receipt(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "knowledge.json"
+            path.write_bytes(encode(manuscripts()))
+            args = [sys.executable, "-B", "-m", "commons_engine", str(path)]
+            operation = args + ["title", "--input", "-"]
+            boundary = b'{"id":"m1"}'.ljust(1024 * 1024)
+            result = subprocess.run(operation, input=boundary, capture_output=True, check=True)
+            self.assertEqual(json.loads(result.stdout)["value"], "sketches")
+            for suffix in (b" ", b" {}"):
+                with self.subTest(suffix=suffix):
+                    result = subprocess.run(operation, input=boundary + suffix, capture_output=True)
+                    self.assertEqual(result.returncode, 1)
+                    self.assertEqual(result.stdout, b"")
+                    self.assertIn("limit", json.loads(result.stderr)["error"])
+            result = subprocess.run(args + ["--replay-at", ""], capture_output=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(result.stdout, b"")
+
+    def test_compact_utf8_boundary_in_api_and_cli(self):
+        with TemporaryDirectory() as folder:
+            doc = observatories()
+            path = Path(folder) / "knowledge.json"
+            path.write_bytes(encode(doc))
+            args = [sys.executable, "-B", "-m", "commons_engine", str(path)]
+            empty = subprocess.run(args + [""], capture_output=True)
+            self.assertEqual(empty.returncode, 3)
+            self.assertEqual(json.loads(empty.stderr)["kind"], "UnsupportedOperation")
+            self.assertEqual(json.loads(subprocess.check_output(args)), Engine(doc).describe())
+            query = "é" * ((1024 * 1024 - len(b'{"query":""}')) // 2)
+            payload = encode({"query": query}).removesuffix(b"\n")
+            self.assertEqual(len(payload), 1024 * 1024)
+            command = args + ["find", "--input", "-"]
+            reply = subprocess.check_output(command, input=payload)
+            self.assertEqual(json.loads(reply), Engine(doc).run("find", query=query))
+            with self.assertRaisesRegex(DataError, "limit"):
+                Engine(doc).run("find", query=query + "x")
+            over = subprocess.run(command, input=payload[:-2] + b'x"}', capture_output=True)
+            self.assertEqual(over.returncode, 1)
+            self.assertIn("limit", json.loads(over.stderr)["error"])
+
     def test_json_and_cli(self):
         for raw in (b'{"a":1,"a":2}', b'{"x":NaN}', b'{"a":"\\ud800"}', b'[1.4]', b'\xff'):
             with self.assertRaises(DataError):
@@ -301,6 +382,19 @@ class Distribution(unittest.TestCase):
 
 
 class GeneralAlgorithms(unittest.TestCase):
+    def test_boolean_scope_is_distinct_from_integer_scope(self):
+        for value, target in ((1, True), (True, 1), (0, False), (False, 0)):
+            self.assertEqual(scope_test({"x": target, "y": 3}, {"x": value}), (False, ("y",)))
+            self.assertEqual(scope_test({"x": target}, {"x": target}), (True, ()))
+
+    def test_failed_scope_preserves_missing_fields_in_either_order(self):
+        constraints = {"tier": 3, "region": "a", "day": 1}
+        values = {"tier": 2, "region": None}
+        self.assertEqual(scope_test(constraints, values), (False, ("day", "region")))
+        self.assertEqual(scope_test(dict(reversed(constraints.items())), values), (False, ("day", "region")))
+        self.assertEqual(scope_test(constraints, {**values, "tier": 3}), (None, ("day", "region")))
+        self.assertEqual(scope_test(constraints, constraints), (True, ()))
+
     def test_graph_and_criteria(self):
         graph = {"a": ["b"], "b": ["c"], "c": [], "d": []}
         self.assertEqual(dependency_order(graph), ["c", "b", "a", "d"])

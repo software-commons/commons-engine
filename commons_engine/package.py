@@ -12,7 +12,7 @@ from zipfile import BadZipFile, ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 from .algorithms import DataError, require, unique_fields
 from .expressions import fields
 
-VERSION = "1.2.0"
+VERSION = "1.2.1-dev.1"
 CONTRACT = "software-commons/1.0"
 LIMIT = 128 * 1024 * 1024
 MAX_ARCHIVE = 1024 * 1024 * 1024
@@ -206,4 +206,5 @@ class Approval:
                 "approval does not cover this dataset and evidence inventory")
         self.check_time()
         return {"receipt": self._expected, "report": data["report"], "policy": data["policy"],
-                "review": data["review"], "replay_at": self._replay.isoformat() if self._replay else None}
+                "review": data["review"],
+                "replay_at": self._replay.isoformat().removesuffix("+00:00") + "Z" if self._replay else None}

@@ -79,7 +79,8 @@ class Engine:
                 "coverage": deepcopy(self._doc["coverage"]), "records": len(self._records),
                 "operations": {name: {"kind": op["kind"], "explanation": op["explanation"],
                                       "inputs": {**PROFILES[op["kind"]][0], **op.get("inputs", {})},
-                                      "output": op.get("output", PROFILES[op["kind"]][1])}
+                                      "output": op.get("output", PROFILES[op["kind"]][1]),
+                                      **({"fields": list(op["fields"])} if op["kind"] == "compare" else {})}
                                for name, op in sorted(self._operations.items())}}
 
     def attachment(self, name, data):
@@ -105,7 +106,8 @@ class Engine:
         fields(arguments, types, at=operation)
         for key, value in arguments.items():
             require(type_of(value) == types[key], f"{operation}.{key}: expected {types[key]}")
-        require(len(encode(arguments)) <= 1024 * 1024, "argument size limit exceeded")
+        # The canonical serializer adds a final LF for hashing. It is not request data.
+        require(len(encode(arguments)) - 1 <= 1024 * 1024, "argument size limit exceeded")
         call = _Evaluation(self, op, arguments)
         result = call.execute()
         return call.finish(operation, result)
@@ -185,19 +187,13 @@ class _Evaluation:
             return self._compose(row)
         if kind == "dependencies":
             graph = dependency_graph(records, op["relation"])
-            queue = [row["id"]]
-            seen = {}
-            while queue:
-                key = queue.pop()
-                if key in seen:
-                    continue
-                seen[key] = graph[key]
+            ordered = dependency_order(graph, start=row["id"])
+            for key in ordered:
                 self._use(records[key])
                 for link in records[key]["links"]:
                     if link["relation"] == op["relation"]:
                         self._use(link)
-                queue.extend(graph[key])
-            return [key for key in dependency_order(seen) if key != row["id"]]
+            return ordered[:-1]  # The requested record is always last in its own postorder.
         if kind == "traverse":
             result = []
             for link in row["links"]:
