@@ -19,8 +19,8 @@ SOURCE = Path(__file__).resolve().parents[1]
 class InstalledEngine(unittest.TestCase):
     def test_distribution(self):
         dist = distribution("software-commons-engine")
-        self.assertEqual(dist.version, "1.2.1")
-        self.assertEqual(commons_engine.VERSION, "1.2.1")
+        self.assertEqual(dist.version, "1.2.2")
+        self.assertEqual(commons_engine.VERSION, "1.2.2")
         self.assertFalse(dist.requires)
         self.assertEqual(Path(commons_engine.__file__).resolve(),
                          dist.locate_file("commons_engine/__init__.py").resolve())
