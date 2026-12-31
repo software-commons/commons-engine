@@ -1,20 +1,20 @@
 # Commons Engine
 
-Commons Engine 1.2.1 interprets Software Commons 1.0 knowledge documents locally. It needs Python 3.11 or later and has no third-party runtime dependencies. See the [Software Commons knowledge architecture](https://github.com/software-commons/.github/blob/main/docs/KNOWLEDGE_ARCHITECTURE.md) for project scope.
+Commons Engine 1.2.2 interprets Software Commons 1.0 knowledge documents locally. It needs Python 3.11 or later and has no third-party runtime dependencies. See the [Software Commons knowledge architecture](https://github.com/software-commons/.github/blob/main/docs/KNOWLEDGE_ARCHITECTURE.md) for project scope.
 
-The Python distribution, results and approval receipts use version `1.2.1`. This patch preserves the 1.0 document contract. It changes input validation, comparison field discovery, replay timestamps and dependency ordering. See the [compatibility notes](releases/1.2.1/README.md) before migrating. Keep earlier interpreters and their original approvals for replay. An approval naming any other reader is incompatible.
+The Python distribution, results and approval receipts use version `1.2.2`. This patch preserves the 1.0 document contract. It rejects repeated value options and abbreviated long options on the command line. See the [compatibility notes](releases/1.2.2/README.md) before migrating. Keep earlier interpreters and their original approvals for replay. An approval naming any other reader is incompatible.
 
 ## Install from a wheel
 
-Download `software_commons_engine-1.2.1-py3-none-any.whl` from [GitHub Releases](https://github.com/software-commons/commons-engine/releases/tag/v1.2.1). Obtain the [expected digest](releases/1.2.1/SHA256SUMS) from the protected source revision you trust. Place both files in an empty directory. In a fresh Python environment run these commands there. Stop if verification fails.
+Download `software_commons_engine-1.2.2-py3-none-any.whl` from [GitHub Releases](https://github.com/software-commons/commons-engine/releases/tag/v1.2.2). Obtain the [expected digest](releases/1.2.2/SHA256SUMS) from the protected source revision you trust. Place both files in an empty directory. In a fresh Python environment run these commands there. Stop if verification fails.
 
 ```sh
-python -I -c "from hashlib import sha256; from pathlib import Path; w = Path('software_commons_engine-1.2.1-py3-none-any.whl'); raise SystemExit(Path('SHA256SUMS').read_text('ascii').split() != [sha256(w.read_bytes()).hexdigest(), w.name])"
-python -I -m pip install --no-index --no-deps ./software_commons_engine-1.2.1-py3-none-any.whl
+python -I -c "from hashlib import sha256; from pathlib import Path; w = Path('software_commons_engine-1.2.2-py3-none-any.whl'); raise SystemExit(Path('SHA256SUMS').read_text('ascii').split() != [sha256(w.read_bytes()).hexdigest(), w.name])"
+python -I -m pip install --no-index --no-deps ./software_commons_engine-1.2.2-py3-none-any.whl
 python -I -m commons_engine --version
 ```
 
-Expect `1.2.1`. Try the [installed examples](#run-the-installed-examples-offline) without a checkout. Package verification does not approve a dataset.
+Expect `1.2.2`. Try the [installed examples](#run-the-installed-examples-offline) without a checkout. Package verification does not approve a dataset.
 
 ## Try an example
 
@@ -29,11 +29,13 @@ python -m unittest discover -v
 
 The first example describes the available operations. The second includes a station at the exact elevation threshold. The third composes a shelf card. Both fixtures are synthetic. All three commands work offline. Use `--input -` to read one UTF-8 JSON object from stdin. The CLI accepts up to one MiB of input including whitespace and rejects oversized requests before interpretation. Standard output contains a JSON result. Invalid inputs exit 1, usage errors exit 2 and unsupported operations exit 3.
 
+Spell out each option. Supply each of `--input`, `--sha256`, `--receipt`, `--receipt-sha256` and `--replay-at` at most once. Repeating one, even with an identical value, ends the command with status 2 before any operation runs. Keep a single trusted digest per input.
+
 Omitting the operation requests discovery. Passing an empty name returns an unsupported operation error. The API limit is one MiB of compact UTF-8 JSON, excluding the line feed that canonical encoding adds for hashing. The CLI also counts every byte supplied by the caller.
 
 ## Build from source
 
-Build with `python -m pip wheel --no-deps . -w dist` in a clean build environment. With setuptools 80.9.0 and wheel 0.45.1 preinstalled add `--no-build-isolation --no-index` for an offline build. Set `SOURCE_DATE_EPOCH=1704067200` and use the exact build versions from CI for byte comparison. Install with `python -m pip install --no-index --find-links dist software-commons-engine==1.2.1`. Record the wheel hash, Git commit, interpreter version and dataset hash. This repository does not publish packages automatically.
+Build with `python -m pip wheel --no-deps . -w dist` in a clean build environment. With setuptools 80.9.0 and wheel 0.45.1 preinstalled add `--no-build-isolation --no-index` for an offline build. Set `SOURCE_DATE_EPOCH=1704067200` and use the exact build versions from CI for byte comparison. Install with `python -m pip install --no-index --find-links dist software-commons-engine==1.2.2`. Record the wheel hash, Git commit, interpreter version and dataset hash. This repository does not publish packages automatically.
 
 ## Run the installed examples offline
 

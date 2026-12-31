@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "software-commons-engine"
-version = "1.2.1"
+version = "1.2.2"
 description = "Offline interpreter for Software Commons knowledge packages"
 readme = "README.md"
 requires-python = ">=3.11"
